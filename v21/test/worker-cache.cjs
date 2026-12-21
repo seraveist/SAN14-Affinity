@@ -1,0 +1,37 @@
+const assert=require("node:assert/strict");
+global.self=global;
+global.importScripts=(...files)=>files.forEach(f=>require("../dist/"+f));
+let out;
+global.postMessage=r=>{out=structuredClone(r)};
+require("../dist/worker.js");
+const {api,field,id,ids}=require("./helpers/rescue-check.cjs");
+function send(data){
+  self.onmessage({data});assert.notEqual(out.task,"error",out.message);return out;
+}
+const e=field("01"),trio=ids("엄안 오의 장포(2)"),couple=ids("강유 마운록");
+const first=e.withBond("oath",trio),second=e.withBond("marriage",couple);
+assert.equal(first.sworn.has(trio[0]),true);
+assert.equal(e.sworn.has(trio[0])||second.sworn.has(trio[0]),false);
+assert.equal(second.married.get(couple[0]),couple[1]);
+assert.equal(first.married.has(couple[0])||e.married.has(couple[0]),false);
+assert.equal(second.relation(...couple).spouse,true);
+assert.equal(e.relation(...couple).spouse,false);
+assert.equal(first.relation(...couple).spouse,false);
+assert.throws(()=>first.withBond("oath",trio));
+const calc=api.jointReport;
+let calls=0;
+api.jointReport=(...args)=>{calls++;return calc(...args)};
+const roster=ids("유비 조운 제갈량 강유 마초 마운록 마대 오의");
+const plan={task:"plan",ids:roster,pins:[],scene:"01",count:1};
+const p=send(plan).plan;
+assert(p.groups[0].contingency);
+const bonds=locked=>send({task:"bonds",locked});
+const empty=bonds([]),[a,b]=p.groups[0].ids;
+assert.deepEqual(empty,bonds([]));assert.equal(calls,1);
+const both=bonds([a,b]);assert.equal(calls,2);
+assert.deepEqual(both,bonds([b,a]));assert.equal(calls,2);
+bonds([a]);bonds([b]);assert.equal(calls,4);
+assert.deepEqual(empty,bonds([]));assert.equal(calls,5);
+send({...plan,scene:"06"});bonds([]);assert.equal(calls,6);
+send({...plan,scene:"06",pins:[[id("오의"),1]]});bonds([]);assert.equal(calls,7);
+console.log("PASS · independent decisions, lock sets, eviction and new query invalidation");
