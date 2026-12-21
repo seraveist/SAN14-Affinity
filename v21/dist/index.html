@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>삼국지14 CE · 편성실과 장수 정보</title>
+<meta name="description" content="삼국지14 CE 보유 장수로 집단을 편성하고, 주력의 관계 효과와 의형제·결혼 순서를 비교합니다.">
+<link rel="icon" href="crest.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<link rel="stylesheet" href="catalog.css">
+<link rel="stylesheet" href="entry.css">
+<script defer src="model.js"></script>
+<script defer src="field-model.js"></script>
+<script defer src="catalog-model.js"></script>
+<script defer src="roster.js"></script>
+<script defer src="relations.js"></script>
+<script defer src="board.js"></script>
+<script defer src="app.js"></script>
+<script defer src="catalog-ui.js"></script>
+</head>
+<body>
+<header id="top"><div class="wrap">
+<div class="brand"><img src="crest.svg" width="35" height="38" alt="">삼국지14 CE <span>편성실</span></div>
+<nav class="mainnav" aria-label="주 메뉴"><a href="#planner" id="planLink" aria-current="page">편성</a><a href="#dex" id="dexLink">장수 정보</a></nav>
+<nav class="tools" aria-label="편성 도구"><span class="quiet" id="storage">자동 저장</span><button type="button" id="helpBtn">편성 기준</button><button type="button" id="reset">새 명부</button></nav>
+</div></header>
+<main class="wrap">
+<div id="planner">
+<h1 class="sr-title">출진 명부</h1>
+<noscript>편성 계산에 자바스크립트가 필요합니다.</noscript>
+<form id="setup">
+<div class="filters">
+<button type="button" class="edit plain" id="edit" aria-controls="editor" aria-expanded="false">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-2a7 5 0 0 1 14 0v2m0-16a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 5"/></svg>
+<span>보유 장수</span><b id="owned">0명</b><i aria-hidden="true"></i>
+</button>
+<label>시나리오<select id="scene"><option value="01">황건의 난</option><option value="06">한중쟁탈전</option></select></label>
+<label>집단 수<select id="count"><option value="0">자동</option></select></label>
+<label>중개 방식<select id="mode"><option value="total">통합</option><option value="oath">의형제만</option><option value="marriage">결혼만</option></select></label>
+<label id="limitLabel">중개 상한<select id="cap"><option value="auto">자동</option></select></label>
+<button type="submit" class="primary" id="run">자동 편성</button>
+</div>
+<section id="editor" aria-label="보유 장수 편집" hidden>
+<div class="ownedPanel">
+  <div class="panelHeading"><h2>내 명단</h2>
+    <div class="rosterTools">
+      <button type="button" id="asText" aria-controls="roster nameGrid">텍스트 편집</button>
+      <button type="button" id="copyList">복사</button>
+      <button type="button" id="clearList">비우기</button>
+    </div>
+  </div>
+  <div id="textList"><textarea id="roster" rows="5" aria-label="보유 장수 명단" autocomplete="off" spellcheck="false" aria-describedby="tokenHint" placeholder="장수 이름을 입력하거나 명단을 붙여넣으세요"></textarea>
+    <div class="entryMeta"><span id="tokenHint">공백 · 쉼표 · 줄바꿈 구분</span><span>동명이인　장포(2) 또는 #658</span></div>
+  </div>
+  <div id="nameGrid" aria-label="등록된 장수" hidden></div>
+  <div id="issues" aria-live="polite"></div>
+  <div class="editorStatus"><span id="rosterNote" role="status"></span><button type="button" id="undoClear" class="textbtn" hidden>비우기 취소</button><span id="listMessage" role="status"></span></div>
+</div>
+<div class="searchPanel">
+  <div class="panelHeading"><h2><label for="lookup">장수 찾기</label></h2><span id="matchCount"></span></div>
+  <div class="searchBar">
+    <svg aria-hidden="true" viewBox="0 0 24 24" height="19" width="19" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="lookup" placeholder="이름 · 번호 · 개성 · 진형" autocomplete="off" aria-label="장수 찾기" aria-controls="matches">
+  </div>
+  <div id="matches" aria-label="장수 검색 결과"></div>
+</div>
+</section>
+</form>
+
+<div id="changes" hidden></div>
+<div class="between" id="progress" hidden><span id="status" role="status"></span><button type="button" class="plain" id="stop">계산 취소</button></div>
+<div id="warning" role="alert" hidden></div>
+<div id="records" hidden></div>
+<div id="results" hidden>
+<div id="headline" class="horizon" tabindex="-1"></div>
+<div id="compare"></div>
+<div id="work" class="work"></div>
+</div>
+
+</div>
+<section id="dex" hidden aria-label="장수 정보">
+  <div class="dxhead">
+    <h1 class="sr-title" tabindex="-1" id="dxTitle">장수 정보</h1>
+    <div class="dxmeta"><label><span>시나리오</span><select id="dxScene" aria-label="도감 시나리오"></select></label><button id="dxReturn" class="plain">편성으로</button></div>
+  </div>
+  <div class="dxbar">
+    <div class="dxtabs" role="group" aria-label="정보 분류">
+      <button data-kind="officers">장수 도감</button><button data-kind="traits">개성</button><button data-kind="formations">진형</button><button data-kind="network">관계 탐색</button>
+    </div>
+    <div id="dxRoster"></div>
+  </div>
+  <div id="dxMessage" role="status" aria-live="polite" hidden></div>
+  <div id="dxSearch">
+   <div class="dxquery">
+    <label class="dxinput">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15.4 15.4 6 6"/></svg>
+      <input type="search" autocomplete="off" placeholder="이름, 번호, 개성, 진형 검색" aria-label="장수 정보 검색" id="dxQ">
+    </label>
+    <label class="dxowned"><input id="dxOwned" type="checkbox">보유 장수만</label>
+    <button id="dxFilterToggle" class="plain" aria-expanded="false" aria-controls="dxFilters"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h6m4 0h10M2 17h11m4 0h5"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg>상세 조건</button>
+    <select id="dxCategory" aria-label="분류 선택" hidden></select>
+    <button id="dxReset" class="textbtn">초기화</button>
+   </div>
+   <div id="dxFilters" hidden></div><div id="dxTags" hidden></div>
+  </div>
+  <div id="dxCompare" hidden></div>
+  <div class="dxbody" id="dxBody">
+    <section class="dxlist" id="dxList" aria-label="검색 결과"></section>
+    <section class="dxdetail" id="dxDetail" aria-label="선택 항목 상세" tabindex="-1"></section>
+  </div>
+  <div id="dxNet" hidden></div>
+  <datalist id="dxOptions"></datalist>
+</section>
+</main>
+<footer class="wrap base"><span>삼국지14 CE · 21판</span><span>3,000명 · 관계 +10% · 공방 추정치</span><a href="#top">처음으로</a></footer>
+<dialog id="info"><div class="between"><h2 id="dialogTitle">편성 기준</h2><form method="dialog"><button class="plain" type="submit">닫기</button></form></div><div id="dialogContent"></div></dialog>
+<template id="help">
+<h3>편성</h3><p>자동 또는 1~10집단 · 주력 5명 + 후보 5명(응원 동행 포함)</p><p>드래그로 소속 고정 → 재검색. 주력은 재선발.</p>
+<h3>공방 추정</h3><p>병력 3,000 · 사기 100 · 정책·지역 보정 없음 · 전원 범위 내</p><p>공격·방어 각각 집계 · 밑줄은 최저치 · 격차는 최고−최저</p>
+<h3>효과</h3><p>관계(상대당 +10%) × 개성(공·방 각 +50% 상한)</p><p>주력 간 관계만 쌍으로 집계. 동행·보좌는 개인별 반영.</p><p>실선은 기존 관계, 점선은 중개 관계. ○·◎·☆는 연계 추정 등급.</p>
+<h3>중개</h3><p>의형제 3인 또는 결혼 2인당 1회 · 0회안은 재배치만 적용</p><p>상한 변경 시 순서 재산정 · 주력 유지 횟수는 탐색 결과 기준</p>
+<p>게임에서 맺은 관계만 완료 기록. 시나리오별 브라우저 저장 · 재검색 시 유지.</p>
+</template>
+</body></html>
